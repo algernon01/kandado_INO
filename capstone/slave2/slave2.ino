@@ -8,16 +8,21 @@
 // LED pins (RGB)
 const int RED_PINS[NUM_LOCKERS]   = {27, 14, 12, 13};
 const int GREEN_PINS[NUM_LOCKERS] = {32, 33, 25, 26};
-const int BLUE_PINS[NUM_LOCKERS]  = {15, 2, 5, 22};
+const int BLUE_PINS[NUM_LOCKERS]  = {15, 5, 18, 22};
 
 // Ultrasonic pins (TRIG / ECHO)
 const int TRIG_PINS[NUM_LOCKERS] = {4, 17, 21, 23};
 const int ECHO_PINS[NUM_LOCKERS] = {16, 35, 34, 36};
 
 // WiFi credentials
-const char* ssid = "KAWAII";
-const char* password = "mxUge7mq";
-const char* server_url = "http://192.168.100.15/kandado/api/locker_api.php";
+//const char* ssid = "KAWAII";
+//const char* password = "mxUge7mq";
+
+const char* ssid = "ENOBIOWIFI";
+const char* password = "PLDTWIFIy9qkc?";
+
+// PHP API server URL
+const char* server_url = "http://192.168.1.110/kandado/api/locker_api.php";
 
 // Timing
 unsigned long lastFetch = 0;
@@ -32,6 +37,10 @@ int lastItemState[NUM_LOCKERS]   = {0}; // 0=empty, 1=item
 // --- PWM setup constants ---
 const int LEDC_FREQ = 5000;
 const int LEDC_RES = 8; // 0-255
+
+// --- Item detect threshold (13 inches) ---
+#define ITEM_DISTANCE_INCHES 13.0
+const float ITEM_THRESHOLD_CM = ITEM_DISTANCE_INCHES * 2.54f;
 
 HardwareSerial MasterSerial(1); // UART1 to Master
 
@@ -82,7 +91,7 @@ void loop() {
   if (millis() - lastUltrasonicCheck > ultrasonicInterval) {
     for (int i = 0; i < NUM_LOCKERS; i++) {
       long distance = readUltrasonicCM(TRIG_PINS[i], ECHO_PINS[i]);
-      int currentItemState = (distance > 0 && distance < 15) ? 1 : 0;
+      int currentItemState = (distance > 0 && distance < ITEM_THRESHOLD_CM) ? 1 : 0;
 
       // Only send update if item state changed
       if (currentItemState != lastItemState[i]) {
@@ -154,9 +163,9 @@ void updateLockerLED(int locker, int serverState, int itemState) {
         ledcWrite(redChannel, 255);
         ledcWrite(greenChannel, 0);
         ledcWrite(blueChannel, 0);
-      } else { // occupied but empty = orange
+      } else { // occupied but empty = ORANGE (reduced green to avoid yellow)
         ledcWrite(redChannel, 255);
-        ledcWrite(greenChannel, 165);
+        ledcWrite(greenChannel, 100); // <-- tuned for a truer orange
         ledcWrite(blueChannel, 0);
       }
       break;
